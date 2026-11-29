@@ -40,3 +40,4 @@
 .aiswitch{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:6px 0}
 .aiswitch>span{font-weight:700;font-size:13px;min-width:66px}
 .aiswitch .segs{margin:0}
+.aied .aibtns .seg{font-size:12px;padding:5px 10px}
