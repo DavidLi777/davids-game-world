@@ -111,13 +111,13 @@ const AppIcon = (() => {
   // ----- the site: tab icon, home-screen icon and the top-bar mark -----
   let appliedKey = '';
   async function applySite() { const s = Config.get().appIcon; const key = JSON.stringify(s || null); if (key === appliedKey) return; appliedKey = key;
-    const brand = document.querySelector('.top .brand, a.brand'); if (!s || !s.v) { document.querySelectorAll('link[data-appicon]').forEach(l => { l.href = l.dataset.orig; l.removeAttribute('data-appicon'); }); if (brand) { const im = brand.querySelector('img.appmark'); if (im) { im.remove(); const sv = brand.querySelector('svg'); if (sv) sv.style.display = ''; } } return; }
+    const bi = document.querySelector('a.brand .brandimg'); const staticSrc = 'brand-icon.png?v=4';
+    if (!s || !s.v) { document.querySelectorAll('link[data-appicon]').forEach(l => { l.href = l.dataset.orig; l.removeAttribute('data-appicon'); }); if (bi) { bi.src = staticSrc; bi.srcset = 'brand-icon@2x.png?v=4 2x'; } return; }
     try { const st = fix(s); const set = (sel, url) => document.querySelectorAll(sel).forEach(l => { if (!l.dataset.appicon) { l.dataset.orig = l.getAttribute('href'); l.dataset.appicon = 1; } l.href = url; });
       if (st.apply.favicon) { const u = (await render(st, 64)).toDataURL('image/png'); set('link[rel="icon"]', u); }
       if (st.apply.touch) { const u = (await render(st, 180, { corner: false })).toDataURL('image/png'); set('link[rel="apple-touch-icon"]', u); }
-      if (brand) { let im = brand.querySelector('img.appmark'); const sv = brand.querySelector('svg');
-        if (st.apply.header) { if (!im) { im = document.createElement('img'); im.className = 'appmark'; im.alt = ''; brand.prepend(im); } im.src = (await render(st, 96)).toDataURL('image/png'); if (sv) sv.style.display = 'none'; }
-        else if (im) { im.remove(); if (sv) sv.style.display = ''; } } } catch (e) { console.warn('app icon', e); } }
+      // The top bar always shows the app icon; an applied custom icon replaces the picture.
+      if (bi) { if (st.apply.header !== false) { bi.srcset = ''; bi.src = (await render(st, 96)).toDataURL('image/png'); } else { bi.src = staticSrc; bi.srcset = 'brand-icon@2x.png?v=4 2x'; } } } catch (e) { console.warn('app icon', e); } }
   setTimeout(applySite, 600); setInterval(applySite, 2000);
 
   // ----- downloads -----

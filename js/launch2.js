@@ -27,7 +27,7 @@ const Inst = {
   url() { return Config.url().replace(/#.*$/, ''); },
   name: 'David’s Game World', file: 'Davids-Game-World',
   uuid() { return crypto.randomUUID ? crypto.randomUUID().toUpperCase() : 'A' + uid8() + '-0000-4000-8000-' + uid8() + uid8(); },
-  async iconB64() { try { const r = await fetch('apple-touch-icon.png'); const b = await r.blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }); } catch (e) { return ''; } },
+  async iconB64() { try { const r = await fetch('apple-touch-icon.png?v=4'); const b = await r.blob(); return await new Promise(res => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1]); fr.readAsDataURL(b); }); } catch (e) { return ''; } },
   xml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); },
   async build(os) { const u = this.url(), n = this.name;
     if (os === 'windows') return [`${n}.url`, new Blob([`[InternetShortcut]\r\nURL=${u}\r\nIconIndex=0\r\nIconFile=${new URL('favicon.ico', u).href}\r\n`], { type: 'application/internet-shortcut' })];
@@ -58,7 +58,7 @@ const Inst = {
     const f = await this.build(os); saveBlob(f[0], f[1]); toast(`Saved ${f[0]}.`); },
   open() { const pl = this.mine(), rows = [...this.ROWS.filter(r => r[0] === pl), ...this.ROWS.filter(r => r[0] !== pl && r[0] !== 'chromeos')], c = Config.get();
     const row = (r, rec) => `<button type="button" class="dlopt ${rec ? 'rec' : ''}" data-os="${r[0]}"><svg viewBox="0 0 24 24" class="ic" aria-hidden="true">${r[4]}</svg><span><b>${esc(r[1])}</b><small>${esc(r[0] === 'android' && c.apkUrl ? 'Davids-Game-World.apk' : r[2])}</small></span><svg viewBox="0 0 24 24" class="ic" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg></button>`;
-    const box = modal(`<div class="dlhead"><img src="icon-192.png" width="36" height="36" alt=""><h2>Install the App</h2></div><p class="muted">Add David’s Game World to your device for a full-screen game experience. Free, quick, and it opens in its own window.</p>
+    const box = modal(`<div class="dlhead"><img src="icon-192.png?v=4" width="36" height="36" alt=""><h2>Install the App</h2></div><p class="muted">Add David’s Game World to your device for a full-screen game experience. Free, quick, and it opens in its own window.</p>
       ${Install.installed() ? '<p class="okbox">David’s Game World is already installed on this device.</p>' : ''}
       <h4 class="dlcap">Recommended for your device</h4>${row(rows[0], true)}<p class="small dlnote">${esc(rows[0][3])}</p>
       <h4 class="dlcap">Other devices</h4><div class="dllist">${rows.slice(1).map(r => row(r)).join('')}</div>
