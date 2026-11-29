@@ -7,9 +7,14 @@ const AppIcon = (() => {
   const LAYERS = { controller: { name: 'Controller', box: [665, 1775, 1313, 1155] }, king: { name: 'King', box: [1666, 1108, 1030, 2152] }, card: { name: 'Ace card', box: [2426, 1555, 1261, 1534] }, custom: { name: 'Your picture', box: [AC.x - 1307, AC.y - 1307, 2614, 2614] },
     joystick: { name: 'Joystick', box: [639, 1571, 800, 1359] }, pad: { name: 'Controller', box: [1354, 1517, 1650, 1203] }, card2: { name: 'Ace card', box: [2933, 1458, 1042, 1458] } };
   // Two artworks: the king set (controller, king, card) and the joystick set (joystick, controller, card). Each has three parts.
-  const SETS = { king: { name: 'King set', keys: ['controller', 'king', 'card'], c: { x: 2176, y: 2184 }, s: 100 }, joystick: { name: 'Joystick set', keys: ['joystick', 'pad', 'card2'], c: { x: 2307, y: 2187 }, s: 94 } };
-  const ALL = ['controller', 'king', 'card', 'joystick', 'pad', 'card2', 'custom'];
-  const setOf = st => SETS[st.set] || SETS.king, live = (st, k) => k === 'custom' ? !!st.img : setOf(st).keys.includes(k);
+  // Four pieces (plus your own picture). The controller and the card each come in two styles: the original drawing
+  // and the new Recraft drawing. Layouts are quick starting points; every piece can then be shown, hidden, moved and resized.
+  const SLOTS = ['joystick', 'controller', 'king', 'card', 'custom'], NAMES = { joystick: 'Joystick', controller: 'Controller', king: 'King', card: 'Ace card', custom: 'Your picture' };
+  const SETS = { king: { name: 'King layout', c: { x: 2176, y: 2184 }, s: 100, ctl: 'old', card: 'old', show: { joystick: false, king: true, controller: true, card: true } },
+    joystick: { name: 'Joystick layout', c: { x: 2307, y: 2187 }, s: 94, ctl: 'new', card: 'new', show: { joystick: true, king: false, controller: true, card: true } } };
+  const ALL = SLOTS;
+  const setOf = st => SETS[st.set] || SETS.king, live = (st, k) => k === 'custom' ? !!st.img : SLOTS.includes(k);
+  const artKey = (st, k) => k === 'controller' ? (st.ctl === 'new' ? 'pad' : 'controller') : k === 'card' ? (st.cardStyle === 'new' ? 'card2' : 'card') : k;
   const PRESETS = {
     original: { name: 'Original', stops: ['#6d28d9', '#a62bd8', '#d9369f', '#ef4b82'], glow: '#ff8a4c' },
     sunset: { name: 'Sunset', stops: ['#7c2d92', '#d9367a', '#f9724a', '#ffb547'], glow: '#ffd36b' },
@@ -21,23 +26,24 @@ const AppIcon = (() => {
     mono: { name: 'Graphite', stops: ['#111827', '#1f2937', '#374151', '#4b5563'], glow: '#a78bfa' } };
   const POS4 = [0, 45, 78, 100], preStops = k => PRESETS[k].stops.map((c, i) => [c, POS4[i]]);
   const L0 = () => ({ x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 });
-  const DEF = () => ({ v: 1, bg: { mode: 'linear', stops: preStops('original'), angle: 135, glow: 55, glowColor: '#ff8a4c', glowAt: 'br', shine: 10, solid: '#7c3aed', grain: 1.2, img: null, imgFit: 'cover' },
+  const DEF = () => ({ v: 2, bg: { mode: 'linear', stops: preStops('original'), angle: 135, glow: 55, glowColor: '#ff8a4c', glowAt: 'br', shine: 10, solid: '#7c3aed', grain: 1.2, img: null, imgFit: 'cover' },
     art: { main: '#ffffff', accent: '#e83e9c', buttons: '#9d2fd6', shadow: 0, shadowColor: '#2a0a4a' },
-    g: { x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 }, set: 'king', L: { controller: L0(), king: L0(), card: L0(), joystick: L0(), pad: L0(), card2: L0(), custom: { ...L0(), on: false } },
-    order: ['controller', 'card', 'king', 'joystick', 'card2', 'pad', 'custom'], img: null, corner: 0, apply: { favicon: true, touch: true, header: true } });
+    g: { x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 }, set: 'king', ctl: 'old', cardStyle: 'old', L: { joystick: { ...L0(), on: false }, controller: L0(), king: L0(), card: L0(), custom: { ...L0(), on: false } },
+    order: ['joystick', 'controller', 'card', 'king', 'custom'], img: null, corner: 0, apply: { favicon: true, touch: true, header: true } });
   const clone = o => JSON.parse(JSON.stringify(o));
-  const fix = s => { const d = DEF(); s = s && s.v ? s : d; const m = { ...d, ...s, bg: { ...d.bg, ...(s.bg || {}) }, art: { ...d.art, ...(s.art || {}) }, g: { ...d.g, ...(s.g || {}) }, apply: { ...d.apply, ...(s.apply || {}) }, L: {} };
+  const fix = s => { const d = DEF(); s = s && s.v ? s : d;
+    if (s.v === 1) { s = JSON.parse(JSON.stringify(s)); const L = s.L || {}; if (s.set === 'joystick') { s.ctl = 'new'; s.cardStyle = 'new'; L.controller = L.pad || {}; L.card = L.card2 || {}; L.king = { ...(L.king || {}), on: false }; L.joystick = { ...(L.joystick || {}), on: true }; } else { s.ctl = 'old'; s.cardStyle = 'old'; L.joystick = { ...(L.joystick || {}), on: false }; } delete L.pad; delete L.card2; s.L = L; s.order = null; s.v = 2; } const m = { ...d, ...s, bg: { ...d.bg, ...(s.bg || {}) }, art: { ...d.art, ...(s.art || {}) }, g: { ...d.g, ...(s.g || {}) }, apply: { ...d.apply, ...(s.apply || {}) }, L: {} };
     if (!Array.isArray(m.bg.stops) || m.bg.stops.length < 2) m.bg.stops = d.bg.stops; m.bg.stops = m.bg.stops.map((x, i, a) => Array.isArray(x) ? [x[0], Math.max(0, Math.min(100, +x[1] || 0))] : [x, a.length === 4 ? POS4[i] : Math.round(i / (a.length - 1) * 100)]);
-    for (const k in d.L) m.L[k] = { ...d.L[k], ...((s.L || {})[k] || {}) }; if (!SETS[m.set]) m.set = 'king'; if (!Array.isArray(m.order)) m.order = d.order; m.order = m.order.filter(k => ALL.includes(k)); for (const k of d.order) if (!m.order.includes(k)) m.order.splice(m.order.indexOf('custom') < 0 ? m.order.length : m.order.indexOf('custom'), 0, k); return m; };
+    for (const k in d.L) m.L[k] = { ...d.L[k], ...((s.L || {})[k] || {}) }; if (!SETS[m.set]) m.set = 'king'; if (m.ctl !== 'new') m.ctl = 'old'; if (m.cardStyle !== 'new') m.cardStyle = 'old'; if (!Array.isArray(m.order)) m.order = d.order; m.order = m.order.filter(k => ALL.includes(k)); for (const k of d.order) if (!m.order.includes(k)) m.order.splice(m.order.indexOf('custom') < 0 ? m.order.length : m.order.indexOf('custom'), 0, k); return m; };
 
   // ----- drawing -----
   const imgCache = new Map();
   const loadImg = src => { if (imgCache.has(src)) return imgCache.get(src); const p = new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Could not load the picture.')); i.src = src; }); imgCache.set(src, p); if (imgCache.size > 60) imgCache.delete(imgCache.keys().next().value); return p; };
-  const layerSVG = (k, st, px) => { let a = ICON_ART[k]; if (k === 'pad') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card2') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); if (k === 'controller') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); a = a.replace(/fill="#fff"/g, `fill="${st.art.main}"`);
+  const layerSVG = (k, st, px) => { k = artKey(st, k); let a = ICON_ART[k]; if (k === 'pad') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card2') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); if (k === 'controller') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); a = a.replace(/fill="#fff"/g, `fill="${st.art.main}"`);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${V} ${V}" width="${px}" height="${px}">${a}</svg>`; };
   const svgURL = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   const at = { tl: [0, 0], tr: [1, 0], bl: [0, 1], br: [1, 1], c: [.5, .5], t: [.5, 0], b: [.5, 1] };
-  const boxOf = (st, key) => { if (key !== 'custom') return LAYERS[key].box; const c = setOf(st).c; return [c.x - 1307, c.y - 1307, 2614, 2614]; };
+  const boxOf = (st, key) => { if (key !== 'custom') return LAYERS[artKey(st, key)].box; const c = setOf(st).c; return [c.x - 1307, c.y - 1307, 2614, 2614]; };
   function gMatrix(st, n) { const k = n / V, g = st.g, c = st.L && st.set ? setOf(st).c : AC; return new DOMMatrix().translate(n / 2 + g.x / 100 * n, n / 2 + g.y / 100 * n).rotate(g.r).scale((g.flip ? -1 : 1) * g.s / 100, g.s / 100).translate(-c.x * k, -c.y * k); }
   function lMatrix(st, key, n) { const k = n / V, L = st.L[key], b = boxOf(st, key), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
     return gMatrix(st, n).translate((cx + L.x / 100 * V) * k, (cy + L.y / 100 * V) * k).rotate(L.r).scale((L.flip ? -1 : 1) * L.s / 100, L.s / 100).translate(-cx * k, -cy * k); }
@@ -137,12 +143,12 @@ const AppIcon = (() => {
     box.querySelectorAll('canvas[data-s]').forEach(cv => { const s = +cv.dataset.s, d = Math.min(2, devicePixelRatio || 1); cv.width = cv.height = s * d; const c = cv.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(big, 0, 0, s * d, s * d); }); }, 120); }
   const tgtObj = () => { if (Ed.tgt !== 'g' && !live(Ed.st, Ed.tgt) && Ed.tgt !== 'custom') Ed.tgt = 'g'; return T(Ed.st)(Ed.tgt); };
   function syncUI(pane) { const o = tgtObj(); pane.querySelectorAll('[data-tf]').forEach(i => { const k = i.dataset.tf; if (document.activeElement === i) return; if (i.type === 'checkbox') i.checked = !!o[k]; else i.value = Math.round(o[k] * 10) / 10; const out = pane.querySelector(`[data-out="${k}"]`); if (out) out.textContent = Math.round(o[k] * 10) / 10 + ({ s: '%', r: '°', op: '%', x: '%', y: '%' }[k] || ''); });
-    pane.querySelectorAll('[data-tg]').forEach(b => b.classList.toggle('on', b.dataset.tg === Ed.tgt)); const b = bbox(Ed.st, Ed.tgt, Ed.N), inf = pane.querySelector('#aiinfo'); if (inf) inf.textContent = b ? `Selected: ${Ed.tgt === 'g' ? 'all three together' : LAYERS[Ed.tgt].name} · centre ${Math.round(b.cx / Ed.N * 1000) / 10}%, ${Math.round(b.cy / Ed.N * 1000) / 10}% · size ${Math.round(b.w / Ed.N * 100)}% × ${Math.round(b.h / Ed.N * 100)}% of the icon` : 'Nothing visible is selected.';
+    pane.querySelectorAll('[data-tg]').forEach(b => b.classList.toggle('on', b.dataset.tg === Ed.tgt)); const b = bbox(Ed.st, Ed.tgt, Ed.N), inf = pane.querySelector('#aiinfo'); if (inf) inf.textContent = b ? `Selected: ${Ed.tgt === 'g' ? 'all pieces together' : NAMES[Ed.tgt]} · centre ${Math.round(b.cx / Ed.N * 1000) / 10}%, ${Math.round(b.cy / Ed.N * 1000) / 10}% · size ${Math.round(b.w / Ed.N * 100)}% × ${Math.round(b.h / Ed.N * 100)}% of the icon` : 'Nothing visible is selected.';
     const ub = pane.querySelector('#aiundo'), rb = pane.querySelector('#airedo'); if (ub) ub.disabled = !Ed.undo.length; if (rb) rb.disabled = !Ed.redo.length; }
   function align(how) { const n = Ed.N, b = bbox(Ed.st, Ed.tgt, n); if (!b) return toast('Turn on a layer first.'); const m = n * .1; let dx = 0, dy = 0;
     if (how === 'ch' || how === 'cc') dx = n / 2 - b.cx; if (how === 'cv' || how === 'cc') dy = n / 2 - b.cy; if (how === 'l') dx = m - b.x0; if (how === 'r') dx = n - m - b.x1; if (how === 't') dy = m - b.y0; if (how === 'b') dy = n - m - b.y1; moveBy(Ed.st, Ed.tgt, dx, dy, n); }
   function fit(frac) { const n = Ed.N, o = tgtObj(); for (let i = 0; i < 3; i++) { const b = bbox(Ed.st, Ed.tgt, n); if (!b) return; o.s *= (n * frac) / Math.max(b.w, b.h); } o.s = Math.max(5, Math.min(400, o.s)); align('cc'); }
-  function spread() { const ks = setOf(Ed.st).keys.filter(k => Ed.st.L[k].on); if (ks.length < 2) return toast('Turn on at least two layers.'); const n = Ed.N; const bs = ks.map(k => ({ k, b: bbox(Ed.st, k, n) })).sort((a, b) => a.b.cx - b.b.cx);
+  function spread() { const ks = SLOTS.filter(k => k !== 'custom' && Ed.st.L[k].on); if (ks.length < 2) return toast('Turn on at least two layers.'); const n = Ed.N; const bs = ks.map(k => ({ k, b: bbox(Ed.st, k, n) })).sort((a, b) => a.b.cx - b.b.cx);
     const tot = bs.reduce((a, x) => a + x.b.w, 0), g = bbox(Ed.st, 'g', n), gap = (g.w - tot) / (bs.length - 1); let x = g.x0; for (const { k, b } of bs) { moveBy(Ed.st, k, x - b.x0, 0, n); x += b.w + gap; } }
 
   function stripHTML(bg) { const g = Ed.gsel = Math.min(Ed.gsel || 0, bg.stops.length - 1), s = bg.stops[g];
@@ -159,8 +165,12 @@ const AppIcon = (() => {
         <h3>Previews</h3><div id="aipv" class="aipv">${[[16, 'sq', 'Tab'], [32, 'sq', 'Tab (sharp screens)'], [48, 'sq', 'Desktop'], [64, 'ios', 'iPhone'], [64, 'and', 'Android'], [64, 'sqc', 'Rounded square'], [120, 'ios', 'Home screen'], [120, 'sq', 'Store listing']].map(([s, sh, l]) => `<figure class="pv-${sh}"><canvas data-s="${s}" style="width:${s}px;height:${s}px"></canvas><figcaption>${l} · ${s}px</figcaption></figure>`).join('')}
           <div class="aiphone"><div class="aiph-app"><canvas data-s="58" style="width:58px;height:58px"></canvas><small>Game World</small></div>${['#34d399', '#60a5fa', '#fbbf24', '#f87171', '#a78bfa', '#f472b6', '#2dd4bf'].map(c => `<div class="aiph-app"><i style="background:${c}"></i><small>App</small></div>`).join('')}</div></div></div>
       <div class="aictl">
-        <fieldset><legend>Artwork</legend><div class="segs">${Object.entries(SETS).map(([k, v]) => `<button class="seg ${st.set === k ? 'on' : ''}" data-set="${k}">${v.name}</button>`).join('')}</div><p class="small muted">${st.set === 'joystick' ? 'Joystick on the left, controller in the centre, ace card on the right.' : 'Controller on the left, king in the centre, ace card on the right.'}</p></fieldset>
-        <fieldset><legend>Select what to edit</legend><div class="segs">${[['g', 'All three together']].concat(setOf(st).keys.map(k => [k, LAYERS[k].name]), [['custom', 'Your picture']]).map(([k, l]) => `<button class="seg" data-tg="${k}">${l}</button>`).join('')}</div><p class="small muted">Pick one part to move it (drag, arrows or the Left/right and Up/down sliders) and resize it (Size slider, mouse wheel or pinch). Pick “All three together” to move and resize the whole group.</p>
+        <fieldset><legend>Pieces</legend><div class="segs">${Object.entries(SETS).map(([k, v]) => `<button class="seg ${st.set === k ? 'on' : ''}" data-set="${k}">${v.name}</button>`).join('')}</div>
+          <p class="small muted">A layout sets up the pieces as a starting point. You can then show or hide any piece and move or resize it.</p>
+          <div class="aiswitch"><span>Controller</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.ctl === k ? 'on' : ''}" data-ctl="${k}">${l}</button>`).join('')}</div></div>
+          <div class="aiswitch"><span>Ace card</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.cardStyle === k ? 'on' : ''}" data-cst="${k}">${l}</button>`).join('')}</div></div>
+          <div class="aiswitch"><span>Show</span><div class="segs">${SLOTS.filter(k => k !== 'custom' || st.img).map(k => `<label class="chk"><input type="checkbox" data-show="${k}" ${st.L[k].on ? 'checked' : ''}> ${NAMES[k]}</label>`).join('')}</div></div></fieldset>
+        <fieldset><legend>Select what to edit</legend><div class="segs">${[['g', 'All together']].concat(SLOTS.map(k => [k, NAMES[k] + (k !== 'custom' && !st.L[k].on ? ' (hidden)' : '')])).map(([k, l]) => `<button class="seg" data-tg="${k}">${l}</button>`).join('')}</div><p class="small muted">Pick one piece to move it (drag, arrows or the Left/right and Up/down sliders) and resize it (Size slider, mouse wheel or pinch). Pick “All together” to move and resize every piece at once.</p>
           <label class="chk"><input type="checkbox" data-tf="on"> Show it</label> <label class="chk"><input type="checkbox" data-tf="flip"> Mirror</label>
           ${sl('x', 'Left / right', -60, 60, .1)}${sl('y', 'Up / down', -60, 60, .1)}${sl('s', 'Size', 5, 400, 1)}${sl('r', 'Rotation', -180, 180, 1)}${sl('op', 'Opacity', 0, 100, 1)}
           <div class="aigrid"><button class="btn sm hot" data-al="cc">⊕ Centre</button><button class="btn sm" data-al="ch">↔ Centre left-right</button><button class="btn sm" data-al="cv">↕ Centre up-down</button><button class="btn sm" data-al="l">⇤ Left</button><button class="btn sm" data-al="r">Right ⇥</button><button class="btn sm" data-al="t">⤒ Top</button><button class="btn sm" data-al="b">Bottom ⤓</button><button class="btn sm" data-fit=".8">Fit safe zone</button><button class="btn sm" data-fit=".66">Fit with padding</button><button class="btn sm" data-fit=".94">Fill</button><button class="btn sm" data-op="spread">Even spacing</button><button class="btn sm" data-op="r0">Straighten</button><button class="btn sm" data-op="front">Bring to front</button><button class="btn sm" data-op="back">Send to back</button><button class="btn sm" data-op="treset">Reset this part</button></div>
@@ -209,7 +219,8 @@ const AppIcon = (() => {
       h.onpointermove = ev => { moved = true; sp[1] = pos(ev.clientX); liveStrip(pane); ch(); };
       h.onpointerup = () => { h.onpointermove = null; h.onpointerup = null; refresh(); }; });
     pane.addEventListener('change', async e => { const t = e.target;
-      if (t.dataset.tf && t.type === 'checkbox') { commit(); tgtObj()[t.dataset.tf] = t.checked; if (Ed.tgt === 'custom' && t.checked && !st().img) toast('Add your own picture first, below.'); ch(); }
+      if (t.dataset.tf && t.type === 'checkbox') { commit(); tgtObj()[t.dataset.tf] = t.checked; if (Ed.tgt === 'custom' && t.checked && !st().img) toast('Add your own picture first, below.'); t.dataset.tf === 'on' ? refresh() : ch(); }
+      else if (t.dataset.show) { commit(); st().L[t.dataset.show].on = t.checked; Ed.tgt = t.dataset.show; refresh(); }
       else if (t.dataset.view) { Ed[t.dataset.view] = t.checked; overlay(pane); }
       else if (t.dataset.ap) { st().apply[t.dataset.ap] = t.checked; saveDraft(); }
       else if (t.dataset.bg && t.tagName === 'SELECT') { commit(); st().bg[t.dataset.bg] = t.value; ch(); }
@@ -217,7 +228,12 @@ const AppIcon = (() => {
       else if (t.id === 'aiimg' || t.id === 'aibgimg') { try { const u = await readImg(t.files[0], 640); commit(); if (t.id === 'aiimg') { st().img = u; st().L.custom.on = true; Ed.tgt = 'custom'; } else { st().bg.img = u; st().bg.mode = 'image'; } refresh(); toast('Picture added.'); } catch (er) { toast(er.message); } }
       else if (t.id === 'aijson') { try { const j = JSON.parse(await t.files[0].text()); commit(); Ed.st = fix(j); refresh(); toast('Settings loaded.'); } catch (er) { toast('That file is not an icon settings file.'); } } });
     pane.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const s = st();
-      if (b.dataset.set) { if (s.set === b.dataset.set) return; commit(); s.set = b.dataset.set; s.g = { ...DEF().g, s: SETS[s.set].s }; if (Ed.tgt !== 'g' && Ed.tgt !== 'custom') Ed.tgt = 'g'; toast(SETS[s.set].name + ' selected.'); return refresh(); }
+      if (b.dataset.set) { commit(); const L = SETS[b.dataset.set]; s.set = b.dataset.set; s.ctl = L.ctl; s.cardStyle = L.card; s.g = { ...DEF().g, s: L.s }; for (const k of ['joystick', 'controller', 'king', 'card']) s.L[k] = { ...L0(), on: L.show[k] }; Ed.tgt = 'g'; toast(L.name + ' set up.'); return refresh(); }
+      if (b.dataset.ctl || b.dataset.cst) { const slot = b.dataset.ctl ? 'controller' : 'card', key = b.dataset.ctl ? 'ctl' : 'cardStyle', v = b.dataset.ctl || b.dataset.cst; if (s[key] === v) return; commit();
+        // Swap the drawing but keep the piece where it is and the same width.
+        const before = bbox(s, slot, Ed.N); s[key] = v; const L = s.L[slot];
+        if (before) { const after = bbox(s, slot, Ed.N); if (after && after.w > 0) L.s = Math.max(5, Math.min(400, L.s * before.w / after.w)); const a2 = bbox(s, slot, Ed.N); if (a2) moveBy(s, slot, before.cx - a2.cx, before.cy - a2.cy, Ed.N); }
+        if (!L.on) L.on = true; Ed.tgt = slot; toast((slot === 'controller' ? 'Controller' : 'Ace card') + ': ' + (v === 'new' ? 'new drawing.' : 'original drawing.')); return refresh(); }
       if (b.dataset.tg) { Ed.tgt = b.dataset.tg; syncUI(pane); overlay(pane); return; }
       if (b.id === 'aiundo' && Ed.undo.length) { Ed.redo.push(JSON.stringify(s)); Ed.st = fix(JSON.parse(Ed.undo.pop())); return refresh(); }
       if (b.id === 'airedo' && Ed.redo.length) { Ed.undo.push(JSON.stringify(s)); Ed.st = fix(JSON.parse(Ed.redo.pop())); return refresh(); }
