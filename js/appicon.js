@@ -12,7 +12,7 @@ const AppIcon = (() => {
   // and the new Recraft drawing. Layouts are quick starting points; every piece can then be shown, hidden, moved and resized.
   const SLOTS = ['joystick', 'controller', 'king', 'card', 'custom'], NAMES = { joystick: 'Joystick', controller: 'Controller', king: 'King', card: 'Ace card', custom: 'Your picture' };
   const SETS = { king: { name: 'King layout', c: { x: 2176, y: 2184 }, s: 100, ctl: 'old', card: 'old', show: { joystick: false, king: true, controller: true, card: true } },
-    joystick: { name: 'Joystick layout', c: { x: 2307, y: 2187 }, s: 94, ctl: 'new', card: 'new', show: { joystick: true, king: false, controller: true, card: true } } };
+    joystick: { name: 'Joystick layout', c: { x: ICON_OBOX.pad[0], y: ICON_OBOX.pad[1] }, s: 94, ctl: 'new', card: 'new', show: { joystick: true, king: false, controller: true, card: true } } };
   const ALL = SLOTS;
   const setOf = st => SETS[st.set] || SETS.king, live = (st, k) => k === 'custom' ? !!st.img : SLOTS.includes(k);
   const artKey = (st, k) => k === 'controller' ? (st.ctl === 'new' ? 'pad' : 'controller') : k === 'card' ? (st.cardStyle === 'new' ? 'card2' : 'card') : k;
@@ -62,10 +62,12 @@ const AppIcon = (() => {
   const svgURL = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   const at = { tl: [0, 0], tr: [1, 0], bl: [0, 1], br: [1, 1], c: [.5, .5], t: [.5, 0], b: [.5, 1] };
   const boxOf = (st, key) => { if (key !== 'custom') return LAYERS[artKey(st, key)].box; const c = setOf(st).c; return [c.x - 1307, c.y - 1307, 2614, 2614]; };
+  // A piece's true centre and size in its own (possibly tilted) frame: [cx, cy, w, h, tilt].
+  const ob = (st, key) => { if (key === 'custom') { const b = boxOf(st, 'custom'); return [b[0] + b[2] / 2, b[1] + b[3] / 2, b[2], b[3], 0]; } return ICON_OBOX[artKey(st, key)]; };
   function gMatrix(st, n) { const k = n / V, g = st.g, c = st.L && st.set ? setOf(st).c : AC; return new DOMMatrix().translate(n / 2 + g.x / 100 * n, n / 2 + g.y / 100 * n).rotate(g.r).scale((g.flip ? -1 : 1) * g.s / 100, g.s / 100).translate(-c.x * k, -c.y * k); }
   // Spacing: spreads the visible pieces apart (or pulls them into an overlap) from left to right, evenly around the middle.
-  function spreadX(st, key) { if (!st.spacing || key === 'custom') return 0; const ks = SLOTS.filter(k => k !== 'custom' && st.L[k] && st.L[k].on); const i = ks.slice().sort((a, b) => { const A = boxOf(st, a), B = boxOf(st, b); return (A[0] + A[2] / 2 + st.L[a].x / 100 * V) - (B[0] + B[2] / 2 + st.L[b].x / 100 * V); }).indexOf(key); return i < 0 ? 0 : (i - (ks.length - 1) / 2) * st.spacing / 100 * V; }
-  function lMatrix(st, key, n) { const k = n / V, L = st.L[key], b = boxOf(st, key), cx = b[0] + b[2] / 2 + spreadX(st, key), cy = b[1] + b[3] / 2;
+  function spreadX(st, key) { if (!st.spacing || key === 'custom') return 0; const ks = SLOTS.filter(k => k !== 'custom' && st.L[k] && st.L[k].on); const i = ks.slice().sort((a, b) => { const A = boxOf(st, a), B = boxOf(st, b); return (ob(st, a)[0] + st.L[a].x / 100 * V) - (ob(st, b)[0] + st.L[b].x / 100 * V); }).indexOf(key); return i < 0 ? 0 : (i - (ks.length - 1) / 2) * st.spacing / 100 * V; }
+  function lMatrix(st, key, n) { const k = n / V, L = st.L[key], o = ob(st, key), cx = o[0] + spreadX(st, key), cy = o[1];
     const sx = spreadX(st, key), ox = cx - sx; return gMatrix(st, n).translate((cx + L.x / 100 * V) * k, (cy + L.y / 100 * V) * k).rotate(L.r).scale((L.flip ? -1 : 1) * L.s / 100, L.s / 100).translate(-ox * k, -cy * k); }
   function drawBg(c, st, n, transparent) { const bg = st.bg; if (transparent || bg.mode === 'none') return;
     if (bg.mode === 'solid') { c.fillStyle = bg.solid; c.fillRect(0, 0, n, n); }
@@ -96,7 +98,7 @@ const AppIcon = (() => {
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   // Bounding box (in canvas pixels) of one layer or of the whole artwork.
   function bbox(st, target, n) { const keys = target === 'g' ? st.order.filter(k => st.L[k].on && live(st, k)) : [target]; let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; const k = n / V;
-    for (const key of keys) { const b = boxOf(st, key), m = lMatrix(st, key, n); for (const [px, py] of [[b[0], b[1]], [b[0] + b[2], b[1]], [b[0], b[1] + b[3]], [b[0] + b[2], b[1] + b[3]]]) { const p = m.transformPoint(new DOMPoint(px * k, py * k)); x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } }
+    for (const key of keys) { const [ocx, ocy, ow, oh, oa] = ob(st, key), m = lMatrix(st, key, n), ra = oa * Math.PI / 180, ca = Math.cos(ra), sa = Math.sin(ra); for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const px = ocx + (sx * ow / 2) * ca - (sy * oh / 2) * sa, py = ocy + (sx * ow / 2) * sa + (sy * oh / 2) * ca; const p = m.transformPoint(new DOMPoint(px * k, py * k)); x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); } }
     return keys.length ? { x0, y0, x1, y1, w: x1 - x0, h: y1 - y0, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2 } : null; }
   // Move a target by (dx, dy) canvas pixels.
   function moveBy(st, target, dx, dy, n) { if (target === 'g') { st.g.x += dx / n * 100; st.g.y += dy / n * 100; return; }
@@ -194,7 +196,7 @@ const AppIcon = (() => {
       <div class="aictl">
         <fieldset><legend>Pieces</legend><div class="segs">${Object.entries(SETS).map(([k, v]) => `<button class="seg ${st.set === k ? 'on' : ''}" data-set="${k}">${v.name}</button>`).join('')}</div>
           <p class="small muted">A layout sets up the pieces as a starting point. You can then show or hide any piece and move or resize it.</p>
-          <div class="aiswitch"><span>Controller</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.ctl === k ? 'on' : ''}" data-ctl="${k}">${l}</button>`).join('')}</div><button class="btn sm ${isLevel(st) ? '' : 'hot'}" data-op="level">${isLevel(st) ? '✓ Level' : '⟲ Level it'}</button></div>
+          <div class="aiswitch"><span>Controller</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.ctl === k ? 'on' : ''}" data-ctl="${k}">${l}</button>`).join('')}</div><button class="btn sm ${isLevel(st) ? '' : 'hot'}" data-op="level">${isLevel(st) ? '✓ Level' : '⟲ Level it'}</button><button class="btn sm" data-op="ctlc">⊕ Centre the controller</button></div>
           <div class="aiswitch"><span>Ace card</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.cardStyle === k ? 'on' : ''}" data-cst="${k}">${l}</button>`).join('')}</div></div>
           <div class="aiswitch"><span>Show</span><div class="segs">${SLOTS.filter(k => k !== 'custom' || st.img).map(k => `<label class="chk"><input type="checkbox" data-show="${k}" ${st.L[k].on ? 'checked' : ''}> ${NAMES[k]}</label>`).join('')}</div></div>
           <label class="aisl"><span>Spacing between pieces <output>${st.spacing}%</output></span><input type="range" data-top="spacing" min="-25" max="25" step=".5" value="${st.spacing}"></label>
@@ -328,6 +330,7 @@ const AppIcon = (() => {
           if (b.dataset.dl === 'pack') saveBlob(nm + '-pack.zip', await pack(s));
           if (b.dataset.dl === 'json') saveBlob(nm + '-settings.json', new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' })); } catch (er) { toast(er.message); } b.disabled = false; return; }
       const op = b.dataset.op; if (!op) return;
+      if (op === 'ctlc') { commit(); s.L.controller.on = true; for (let i = 0; i < 3; i++) { const b2 = bbox(s, 'controller', Ed.N); moveBy(s, 'g', Ed.N / 2 - b2.cx, Ed.N / 2 - b2.cy, Ed.N); } toast('The controller is now in the exact centre of the icon; the other pieces moved with it.'); return refresh(); }
       if (op === 'level') { commit(); s.L.controller.r = Math.round(levelR(s) * 100) / 100; s.L.controller.on = true; Ed.tgt = 'controller'; toast('Controller levelled: its top and bottom are now horizontal.'); return refresh(); }
       if (op === 'spread') { commit(); spread(); return ch(); }
       if (op === 'r0') { commit(); tgtObj().r = 0; return ch(); }
