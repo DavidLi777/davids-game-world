@@ -28,6 +28,10 @@ const AppIcon = (() => {
   const POS4 = [0, 45, 78, 100], preStops = k => PRESETS[k].stops.map((c, i) => [c, POS4[i]]);
   // Circle buttons: each of the 8 buttons on each controller has its own offset (x, y in drawing units) and size (%).
   const B8 = () => Array.from({ length: 8 }, () => ({ x: 0, y: 0, s: 100 })), BTN0 = () => ({ style: 'orig', old: B8(), new: B8(), dist: { old: 100, new: 100 }, distH: { old: 100, new: 100 }, distV: { old: 100, new: 100 }, rot: { old: 0, new: 0 } });
+  // How far each controller drawing is tilted (degrees, measured from its mirror symmetry). Level = turn the piece by -tilt.
+  const TILT = { controller: -18.03, pad: 0 };
+  const levelR = st => -TILT[artKey(st, 'controller')] - (st.g.r || 0);
+  const isLevel = st => Math.abs(((st.L.controller.r - levelR(st)) % 360 + 540) % 360 - 180) < 0.3;
   const BTN_NAMES = ['Left top', 'Left left', 'Left right', 'Left bottom', 'Right top', 'Right left', 'Right right', 'Right bottom'];
   const L0 = () => ({ x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 });
   const DEF = () => ({ v: 2, bg: { mode: 'linear', stops: preStops('original'), angle: 135, glow: 55, glowColor: '#ff8a4c', glowAt: 'br', shine: 10, solid: '#7c3aed', grain: 1.2, img: null, imgFit: 'cover' },
@@ -190,7 +194,7 @@ const AppIcon = (() => {
       <div class="aictl">
         <fieldset><legend>Pieces</legend><div class="segs">${Object.entries(SETS).map(([k, v]) => `<button class="seg ${st.set === k ? 'on' : ''}" data-set="${k}">${v.name}</button>`).join('')}</div>
           <p class="small muted">A layout sets up the pieces as a starting point. You can then show or hide any piece and move or resize it.</p>
-          <div class="aiswitch"><span>Controller</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.ctl === k ? 'on' : ''}" data-ctl="${k}">${l}</button>`).join('')}</div></div>
+          <div class="aiswitch"><span>Controller</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.ctl === k ? 'on' : ''}" data-ctl="${k}">${l}</button>`).join('')}</div><button class="btn sm ${isLevel(st) ? '' : 'hot'}" data-op="level">${isLevel(st) ? '✓ Level' : '⟲ Level it'}</button></div>
           <div class="aiswitch"><span>Ace card</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.cardStyle === k ? 'on' : ''}" data-cst="${k}">${l}</button>`).join('')}</div></div>
           <div class="aiswitch"><span>Show</span><div class="segs">${SLOTS.filter(k => k !== 'custom' || st.img).map(k => `<label class="chk"><input type="checkbox" data-show="${k}" ${st.L[k].on ? 'checked' : ''}> ${NAMES[k]}</label>`).join('')}</div></div>
           <label class="aisl"><span>Spacing between pieces <output>${st.spacing}%</output></span><input type="range" data-top="spacing" min="-25" max="25" step=".5" value="${st.spacing}"></label>
@@ -296,7 +300,7 @@ const AppIcon = (() => {
       if (b.dataset.set) { commit(); const L = SETS[b.dataset.set]; s.set = b.dataset.set; s.ctl = L.ctl; s.cardStyle = L.card; s.g = { ...DEF().g, s: L.s }; for (const k of ['joystick', 'controller', 'king', 'card']) s.L[k] = { ...L0(), on: L.show[k] }; Ed.tgt = 'g'; toast(L.name + ' set up.'); return refresh(); }
       if (b.dataset.ctl || b.dataset.cst) { const slot = b.dataset.ctl ? 'controller' : 'card', key = b.dataset.ctl ? 'ctl' : 'cardStyle', v = b.dataset.ctl || b.dataset.cst; if (s[key] === v) return; commit();
         // Swap the drawing but keep the piece where it is and the same width.
-        const before = bbox(s, slot, Ed.N); s[key] = v; const L = s.L[slot];
+        const wasLevel = slot === 'controller' && isLevel(s), before = bbox(s, slot, Ed.N); s[key] = v; const L = s.L[slot]; if (wasLevel) L.r = Math.round(levelR(s) * 100) / 100;
         if (before) { const after = bbox(s, slot, Ed.N); if (after && after.w > 0) L.s = Math.max(5, Math.min(400, L.s * before.w / after.w)); const a2 = bbox(s, slot, Ed.N); if (a2) moveBy(s, slot, before.cx - a2.cx, before.cy - a2.cy, Ed.N); }
         if (!L.on) L.on = true; Ed.tgt = slot; toast((slot === 'controller' ? 'Controller' : 'Ace card') + ': ' + (v === 'new' ? 'new drawing.' : 'original drawing.')); return refresh(); }
       if (b.dataset.tg) { Ed.tgt = b.dataset.tg; syncUI(pane); overlay(pane); return; }
@@ -324,6 +328,7 @@ const AppIcon = (() => {
           if (b.dataset.dl === 'pack') saveBlob(nm + '-pack.zip', await pack(s));
           if (b.dataset.dl === 'json') saveBlob(nm + '-settings.json', new Blob([JSON.stringify(s, null, 1)], { type: 'application/json' })); } catch (er) { toast(er.message); } b.disabled = false; return; }
       const op = b.dataset.op; if (!op) return;
+      if (op === 'level') { commit(); s.L.controller.r = Math.round(levelR(s) * 100) / 100; s.L.controller.on = true; Ed.tgt = 'controller'; toast('Controller levelled: its top and bottom are now horizontal.'); return refresh(); }
       if (op === 'spread') { commit(); spread(); return ch(); }
       if (op === 'r0') { commit(); tgtObj().r = 0; return ch(); }
       if (op === 'treset') { commit(); if (Ed.tgt === 'g') Ed.st.g = DEF().g; else Ed.st.L[Ed.tgt] = { ...L0(), on: Ed.tgt === 'custom' ? !!s.img : true }; return ch(); }
