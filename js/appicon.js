@@ -27,7 +27,7 @@ const AppIcon = (() => {
     mono: { name: 'Graphite', stops: ['#111827', '#1f2937', '#374151', '#4b5563'], glow: '#a78bfa' } };
   const POS4 = [0, 45, 78, 100], preStops = k => PRESETS[k].stops.map((c, i) => [c, POS4[i]]);
   // Circle buttons: each of the 8 buttons on each controller has its own offset (x, y in drawing units) and size (%).
-  const B8 = () => Array.from({ length: 8 }, () => ({ x: 0, y: 0, s: 100 })), BTN0 = () => ({ style: 'orig', old: B8(), new: B8(), dist: { old: 100, new: 100 } });
+  const B8 = () => Array.from({ length: 8 }, () => ({ x: 0, y: 0, s: 100 })), BTN0 = () => ({ style: 'orig', old: B8(), new: B8(), dist: { old: 100, new: 100 }, distH: { old: 100, new: 100 }, distV: { old: 100, new: 100 }, rot: { old: 0, new: 0 } });
   const BTN_NAMES = ['Left top', 'Left left', 'Left right', 'Left bottom', 'Right top', 'Right left', 'Right right', 'Right bottom'];
   const L0 = () => ({ x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 });
   const DEF = () => ({ v: 2, bg: { mode: 'linear', stops: preStops('original'), angle: 135, glow: 55, glowColor: '#ff8a4c', glowAt: 'br', shine: 10, solid: '#7c3aed', grain: 1.2, img: null, imgFit: 'cover' },
@@ -38,7 +38,8 @@ const AppIcon = (() => {
   const fix = s => { const d = DEF(); s = s && s.v ? s : d;
     if (s.v === 1) { s = JSON.parse(JSON.stringify(s)); const L = s.L || {}; if (s.set === 'joystick') { s.ctl = 'new'; s.cardStyle = 'new'; L.controller = L.pad || {}; L.card = L.card2 || {}; L.king = { ...(L.king || {}), on: false }; L.joystick = { ...(L.joystick || {}), on: true }; } else { s.ctl = 'old'; s.cardStyle = 'old'; L.joystick = { ...(L.joystick || {}), on: false }; } delete L.pad; delete L.card2; s.L = L; s.order = null; s.v = 2; } const m = { ...d, ...s, bg: { ...d.bg, ...(s.bg || {}) }, art: { ...d.art, ...(s.art || {}) }, g: { ...d.g, ...(s.g || {}) }, apply: { ...d.apply, ...(s.apply || {}) }, L: {} };
     if (!Array.isArray(m.bg.stops) || m.bg.stops.length < 2) m.bg.stops = d.bg.stops; m.bg.stops = m.bg.stops.map((x, i, a) => Array.isArray(x) ? [x[0], Math.max(0, Math.min(100, +x[1] || 0))] : [x, a.length === 4 ? POS4[i] : Math.round(i / (a.length - 1) * 100)]);
-    for (const k in d.L) m.L[k] = { ...d.L[k], ...((s.L || {})[k] || {}) }; if (!SETS[m.set]) m.set = 'king'; m.spacing = Math.max(-25, Math.min(25, +m.spacing || 0)); m.gap = Math.max(0, Math.min(6, m.gap == null ? 1.2 : +m.gap)); { const b0 = BTN0(), b = s.btn || {}; m.btn = { dist: { old: Math.max(0, Math.min(300, +((b.dist || {}).old ?? 100))), new: Math.max(0, Math.min(300, +((b.dist || {}).new ?? 100))) }, style: b.style === 'circle' ? 'circle' : 'orig', old: b0.old.map((d, i) => ({ ...d, ...((b.old || [])[i] || {}) })), new: b0.new.map((d, i) => ({ ...d, ...((b.new || [])[i] || {}) })) }; } if (m.ctl !== 'new') m.ctl = 'old'; if (m.cardStyle !== 'new') m.cardStyle = 'old'; if (!Array.isArray(m.order)) m.order = d.order; m.order = m.order.filter(k => ALL.includes(k)); for (const k of d.order) if (!m.order.includes(k)) m.order.splice(m.order.indexOf('custom') < 0 ? m.order.length : m.order.indexOf('custom'), 0, k); return m; };
+    for (const k in d.L) m.L[k] = { ...d.L[k], ...((s.L || {})[k] || {}) }; if (!SETS[m.set]) m.set = 'king'; m.spacing = Math.max(-25, Math.min(25, +m.spacing || 0)); m.gap = Math.max(0, Math.min(6, m.gap == null ? 1.2 : +m.gap)); { const b0 = BTN0(), b = s.btn || {}; const pc = (o, d) => Math.max(0, Math.min(300, +((o || {})[d] ?? 100))), q4 = (o, d) => ((Math.round(+((o || {})[d] || 0)) % 4) + 4) % 4;
+      m.btn = { distH: { old: pc(b.distH, 'old'), new: pc(b.distH, 'new') }, distV: { old: pc(b.distV, 'old'), new: pc(b.distV, 'new') }, rot: { old: q4(b.rot, 'old'), new: q4(b.rot, 'new') }, dist: { old: Math.max(0, Math.min(300, +((b.dist || {}).old ?? 100))), new: Math.max(0, Math.min(300, +((b.dist || {}).new ?? 100))) }, style: b.style === 'circle' ? 'circle' : 'orig', old: b0.old.map((d, i) => ({ ...d, ...((b.old || [])[i] || {}) })), new: b0.new.map((d, i) => ({ ...d, ...((b.new || [])[i] || {}) })) }; } if (m.ctl !== 'new') m.ctl = 'old'; if (m.cardStyle !== 'new') m.cardStyle = 'old'; if (!Array.isArray(m.order)) m.order = d.order; m.order = m.order.filter(k => ALL.includes(k)); for (const k of d.order) if (!m.order.includes(k)) m.order.splice(m.order.indexOf('custom') < 0 ? m.order.length : m.order.indexOf('custom'), 0, k); return m; };
 
   // ----- drawing -----
   const imgCache = new Map();
@@ -46,7 +47,13 @@ const AppIcon = (() => {
   const layerSVG = (k, st, px) => { k = artKey(st, k); let a = ICON_ART[k];
     if ((k === 'controller' || k === 'pad') && st.btn && st.btn.style === 'circle') { const which = k === 'pad' ? 'new' : 'old', set = st.btn[which], f = (st.btn.dist || {})[which] / 100, base = ICON_BTN[k];
       const ctr = [0, 1].map(c => { const g = base.slice(c * 4, c * 4 + 4); return [g.reduce((q, x) => q + x[0], 0) / 4, g.reduce((q, x) => q + x[1], 0) / 4]; });
-      a = a.replace(/<path\b[^>]*fill="#9d2fd6"[^>]*\/>/g, '') + base.map(([cx0, cy0, r], i) => { const b = set[i] || { x: 0, y: 0, s: 100 }, [mx, my] = ctr[i < 4 ? 0 : 1], cx = mx + (cx0 - mx) * (isFinite(f) ? f : 1), cy = my + (cy0 - my) * (isFinite(f) ? f : 1); return `<circle cx="${(cx + b.x).toFixed(1)}" cy="${(cy + b.y).toFixed(1)}" r="${Math.max(1, r * b.s / 100).toFixed(1)}" fill="#9d2fd6"/>`; }).join(''); } if (k === 'pad') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card2') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); if (k === 'controller') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); a = a.replace(/fill="#fff"/g, `fill="${st.art.main}"`);
+      // Each button: offset from its cluster centre, scaled by the overall distance and by the left/right (buttons 2,3,6,7) or
+      // top/bottom (1,4,5,8) distance -> the whole cluster turned by quarter turns clockwise -> plus the button's own nudge.
+      const rq = ((st.btn.rot || {})[which] || 0) * Math.PI / 2, co = Math.cos(rq), si = Math.sin(rq), fH = ((st.btn.distH || {})[which] ?? 100) / 100, fV = ((st.btn.distV || {})[which] ?? 100) / 100, F = isFinite(f) ? f : 1;
+      a = a.replace(/<path\b[^>]*fill="#9d2fd6"[^>]*\/>/g, '') + base.map(([cx0, cy0, r], i) => { const b = set[i] || { x: 0, y: 0, s: 100 }, [mx, my] = ctr[i < 4 ? 0 : 1];
+        let vx = cx0 - mx, vy = cy0 - my; const hz = (i % 4 === 1 || i % 4 === 2), g = F * (hz ? fH : fV); vx *= g; vy *= g; [vx, vy] = [vx * co - vy * si, vx * si + vy * co];
+        const ox = b.x * co - b.y * si, oy = b.x * si + b.y * co, cx = mx + vx + ox, cy = my + vy + oy;
+        return `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${Math.max(1, r * b.s / 100).toFixed(1)}" fill="#9d2fd6"/>`; }).join(''); } if (k === 'pad') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card2') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); if (k === 'controller') a = a.replace(/fill="#9d2fd6"/g, `fill="${st.art.buttons}"`); if (k === 'card') a = a.replace(/fill="#e83e9c"/g, `fill="${st.art.accent}"`); a = a.replace(/fill="#fff"/g, `fill="${st.art.main}"`);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${V} ${V}" width="${px}" height="${px}">${a}</svg>`; };
   const svgURL = s => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
   const at = { tl: [0, 0], tr: [1, 0], bl: [0, 1], br: [1, 1], c: [.5, .5], t: [.5, 0], b: [.5, 1] };
@@ -196,6 +203,10 @@ const AppIcon = (() => {
             return `<p class="small muted">Editing the ${st.ctl === 'new' ? 'new' : 'original'} controller’s buttons (switch the controller above to edit the other one). Pick a button, then move and resize it.</p>
             <label class="aisl"><span>Distance from centre (both clusters) <output>${st.btn.dist[st.ctl === 'new' ? 'new' : 'old']}%</output></span><input type="range" data-bk="dist" min="0" max="300" step="1" value="${st.btn.dist[st.ctl === 'new' ? 'new' : 'old']}"></label>
             <p class="small muted">Moves all four circles of each cluster closer to (left) or farther from (right) the middle of their cluster. 100% is the original spacing.</p>
+            <label class="aisl"><span>Distance: left & right buttons <output>${st.btn.distH[st.ctl === 'new' ? 'new' : 'old']}%</output></span><input type="range" data-bk="distH" min="0" max="300" step="1" value="${st.btn.distH[st.ctl === 'new' ? 'new' : 'old']}"></label>
+            <label class="aisl"><span>Distance: top & bottom buttons <output>${st.btn.distV[st.ctl === 'new' ? 'new' : 'old']}%</output></span><input type="range" data-bk="distV" min="0" max="300" step="1" value="${st.btn.distV[st.ctl === 'new' ? 'new' : 'old']}"></label>
+            <div class="row-btns"><button class="btn sm hot" data-bop="rot">↻ Rotate both clusters 90°</button><span class="small">Turned ${st.btn.rot[st.ctl === 'new' ? 'new' : 'old'] * 90}° clockwise</span>${st.btn.rot[st.ctl === 'new' ? 'new' : 'old'] ? '<button class="btn sm" data-bop="rot0">Reset turn</button>' : ''}</div>
+            <p class="small muted">Each slider and the turn button change both clusters together.</p>
             <div class="segs aibtns">${BTN_NAMES.map((n, j) => `<button class="seg ${j === i ? 'on' : ''}" data-bi="${j}">${j + 1}. ${n}</button>`).join('')}<button class="seg ${i === 8 ? 'on' : ''}" data-bi="8">All buttons</button></div>
             ${b ? `<label class="aisl"><span>Left / right <output>${Math.round(b.x)}</output></span><input type="range" data-bk="x" min="-400" max="400" step="1" value="${b.x}"></label>
             <label class="aisl"><span>Up / down <output>${Math.round(b.y)}</output></span><input type="range" data-bk="y" min="-400" max="400" step="1" value="${b.y}"></label>
@@ -241,6 +252,7 @@ const AppIcon = (() => {
       else if (t.id === 'aigc' || t.id === 'aigp') { const sp = st().bg.stops[Ed.gsel]; if (t.id === 'aigc') sp[0] = t.value; else sp[1] = Math.max(0, Math.min(100, +t.value || 0)); if (!['linear', 'radial'].includes(st().bg.mode)) st().bg.mode = 'linear'; liveStrip(pane); ch(); }
       else if (t.dataset.bk) { const k = artKey(st(), 'controller'), set = st().btn[k === 'pad' ? 'new' : 'old'], v = +t.value, out = t.previousElementSibling.querySelector('output');
         if (t.dataset.bk === 'all') { const avg = set.reduce((q, x) => q + x.s, 0) / 8 || 100; set.forEach(x => x.s = Math.max(20, Math.min(300, x.s * v / avg))); out.textContent = v + '%'; }
+        else if (t.dataset.bk === 'distH' || t.dataset.bk === 'distV') { st().btn[t.dataset.bk][k === 'pad' ? 'new' : 'old'] = v; out.textContent = v + '%'; }
         else if (t.dataset.bk === 'dist') { st().btn.dist[k === 'pad' ? 'new' : 'old'] = v; out.textContent = v + '%'; }
         else if (t.dataset.bk === 'spread') { // push each button away from the centre of its cross (or pull in)
           const base = ICON_BTN[k], prev = Ed.bspread || 0, d = v - prev; Ed.bspread = v;
@@ -273,8 +285,11 @@ const AppIcon = (() => {
       if (b.dataset.bst) { if (s.btn.style === b.dataset.bst) return; commit(); s.btn.style = b.dataset.bst; Ed.bsel = 0; return refresh(); }
       if (b.dataset.bi != null) { Ed.bsel = +b.dataset.bi; Ed.bspread = 0; return refresh(); }
       if (b.dataset.bop) { commit(); const set = s.btn[s.ctl === 'new' ? 'new' : 'old'];
+        const wk = s.ctl === 'new' ? 'new' : 'old';
+        if (b.dataset.bop === 'rot') s.btn.rot[wk] = (s.btn.rot[wk] + 1) % 4;
+        if (b.dataset.bop === 'rot0') s.btn.rot[wk] = 0;
         if (b.dataset.bop === 'reset1' && Ed.bsel < 8) set[Ed.bsel] = { x: 0, y: 0, s: 100 };
-        if (b.dataset.bop === 'resetall') { s.btn[s.ctl === 'new' ? 'new' : 'old'] = B8(); s.btn.dist[s.ctl === 'new' ? 'new' : 'old'] = 100; }
+        if (b.dataset.bop === 'resetall') { s.btn[s.ctl === 'new' ? 'new' : 'old'] = B8(); s.btn.dist[wk] = 100; s.btn.distH[wk] = 100; s.btn.distV[wk] = 100; s.btn.rot[wk] = 0; }
         if (b.dataset.bop === 'match') { const v = Ed.bsel < 8 ? set[Ed.bsel].s : Math.round(set.reduce((t, x) => t + x.s, 0) / 8); set.forEach(x => x.s = v); }
         return refresh(); }
       if (b.dataset.sp != null) { commit(); s.spacing = +b.dataset.sp; return refresh(); }
