@@ -4,8 +4,9 @@
 // browser tab icon, the home-screen icon and (optionally) the mark in the top bar.
 const AppIcon = (() => {
   const V = 4358, AC = { x: 2176, y: 2184 };
-  const LAYERS = { controller: { name: 'Controller', box: [665, 1775, 1313, 1155] }, king: { name: 'King', box: [1666, 1108, 1030, 2152] }, card: { name: 'Ace card', box: [2426, 1555, 1261, 1534] }, custom: { name: 'Your picture', box: [AC.x - 1307, AC.y - 1307, 2614, 2614] },
-    joystick: { name: 'Joystick', box: [639, 1571, 800, 1359] }, pad: { name: 'Controller', box: [1354, 1517, 1650, 1203] }, card2: { name: 'Ace card', box: [2933, 1458, 1042, 1458] } };
+  const LAYERS = { controller: { name: 'Controller', box: ICON_BOX.controller }, king: { name: 'King', box: ICON_BOX.king }, card: { name: 'Ace card', box: ICON_BOX.card },
+    custom: { name: 'Your picture', box: [AC.x - 1307, AC.y - 1307, 2614, 2614] },
+    joystick: { name: 'Joystick', box: ICON_BOX.joystick }, pad: { name: 'Controller', box: ICON_BOX.pad }, card2: { name: 'Ace card', box: ICON_BOX.card2 } };
   // Two artworks: the king set (controller, king, card) and the joystick set (joystick, controller, card). Each has three parts.
   // Four pieces (plus your own picture). The controller and the card each come in two styles: the original drawing
   // and the new Recraft drawing. Layouts are quick starting points; every piece can then be shown, hidden, moved and resized.
@@ -28,13 +29,13 @@ const AppIcon = (() => {
   const L0 = () => ({ x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 });
   const DEF = () => ({ v: 2, bg: { mode: 'linear', stops: preStops('original'), angle: 135, glow: 55, glowColor: '#ff8a4c', glowAt: 'br', shine: 10, solid: '#7c3aed', grain: 1.2, img: null, imgFit: 'cover' },
     art: { main: '#ffffff', accent: '#e83e9c', buttons: '#9d2fd6', shadow: 0, shadowColor: '#2a0a4a' },
-    g: { x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 }, set: 'king', ctl: 'old', cardStyle: 'old', L: { joystick: { ...L0(), on: false }, controller: L0(), king: L0(), card: L0(), custom: { ...L0(), on: false } },
+    g: { x: 0, y: 0, s: 100, r: 0, flip: false, on: true, op: 100 }, set: 'king', ctl: 'old', cardStyle: 'old', spacing: 0, gap: 1.2, L: { joystick: { ...L0(), on: false }, controller: L0(), king: L0(), card: L0(), custom: { ...L0(), on: false } },
     order: ['joystick', 'controller', 'card', 'king', 'custom'], img: null, corner: 0, apply: { favicon: true, touch: true, header: true } });
   const clone = o => JSON.parse(JSON.stringify(o));
   const fix = s => { const d = DEF(); s = s && s.v ? s : d;
     if (s.v === 1) { s = JSON.parse(JSON.stringify(s)); const L = s.L || {}; if (s.set === 'joystick') { s.ctl = 'new'; s.cardStyle = 'new'; L.controller = L.pad || {}; L.card = L.card2 || {}; L.king = { ...(L.king || {}), on: false }; L.joystick = { ...(L.joystick || {}), on: true }; } else { s.ctl = 'old'; s.cardStyle = 'old'; L.joystick = { ...(L.joystick || {}), on: false }; } delete L.pad; delete L.card2; s.L = L; s.order = null; s.v = 2; } const m = { ...d, ...s, bg: { ...d.bg, ...(s.bg || {}) }, art: { ...d.art, ...(s.art || {}) }, g: { ...d.g, ...(s.g || {}) }, apply: { ...d.apply, ...(s.apply || {}) }, L: {} };
     if (!Array.isArray(m.bg.stops) || m.bg.stops.length < 2) m.bg.stops = d.bg.stops; m.bg.stops = m.bg.stops.map((x, i, a) => Array.isArray(x) ? [x[0], Math.max(0, Math.min(100, +x[1] || 0))] : [x, a.length === 4 ? POS4[i] : Math.round(i / (a.length - 1) * 100)]);
-    for (const k in d.L) m.L[k] = { ...d.L[k], ...((s.L || {})[k] || {}) }; if (!SETS[m.set]) m.set = 'king'; if (m.ctl !== 'new') m.ctl = 'old'; if (m.cardStyle !== 'new') m.cardStyle = 'old'; if (!Array.isArray(m.order)) m.order = d.order; m.order = m.order.filter(k => ALL.includes(k)); for (const k of d.order) if (!m.order.includes(k)) m.order.splice(m.order.indexOf('custom') < 0 ? m.order.length : m.order.indexOf('custom'), 0, k); return m; };
+    for (const k in d.L) m.L[k] = { ...d.L[k], ...((s.L || {})[k] || {}) }; if (!SETS[m.set]) m.set = 'king'; m.spacing = Math.max(-25, Math.min(25, +m.spacing || 0)); m.gap = Math.max(0, Math.min(6, m.gap == null ? 1.2 : +m.gap)); if (m.ctl !== 'new') m.ctl = 'old'; if (m.cardStyle !== 'new') m.cardStyle = 'old'; if (!Array.isArray(m.order)) m.order = d.order; m.order = m.order.filter(k => ALL.includes(k)); for (const k of d.order) if (!m.order.includes(k)) m.order.splice(m.order.indexOf('custom') < 0 ? m.order.length : m.order.indexOf('custom'), 0, k); return m; };
 
   // ----- drawing -----
   const imgCache = new Map();
@@ -45,8 +46,10 @@ const AppIcon = (() => {
   const at = { tl: [0, 0], tr: [1, 0], bl: [0, 1], br: [1, 1], c: [.5, .5], t: [.5, 0], b: [.5, 1] };
   const boxOf = (st, key) => { if (key !== 'custom') return LAYERS[artKey(st, key)].box; const c = setOf(st).c; return [c.x - 1307, c.y - 1307, 2614, 2614]; };
   function gMatrix(st, n) { const k = n / V, g = st.g, c = st.L && st.set ? setOf(st).c : AC; return new DOMMatrix().translate(n / 2 + g.x / 100 * n, n / 2 + g.y / 100 * n).rotate(g.r).scale((g.flip ? -1 : 1) * g.s / 100, g.s / 100).translate(-c.x * k, -c.y * k); }
-  function lMatrix(st, key, n) { const k = n / V, L = st.L[key], b = boxOf(st, key), cx = b[0] + b[2] / 2, cy = b[1] + b[3] / 2;
-    return gMatrix(st, n).translate((cx + L.x / 100 * V) * k, (cy + L.y / 100 * V) * k).rotate(L.r).scale((L.flip ? -1 : 1) * L.s / 100, L.s / 100).translate(-cx * k, -cy * k); }
+  // Spacing: spreads the visible pieces apart (or pulls them into an overlap) from left to right, evenly around the middle.
+  function spreadX(st, key) { if (!st.spacing || key === 'custom') return 0; const ks = SLOTS.filter(k => k !== 'custom' && st.L[k] && st.L[k].on); const i = ks.slice().sort((a, b) => { const A = boxOf(st, a), B = boxOf(st, b); return (A[0] + A[2] / 2 + st.L[a].x / 100 * V) - (B[0] + B[2] / 2 + st.L[b].x / 100 * V); }).indexOf(key); return i < 0 ? 0 : (i - (ks.length - 1) / 2) * st.spacing / 100 * V; }
+  function lMatrix(st, key, n) { const k = n / V, L = st.L[key], b = boxOf(st, key), cx = b[0] + b[2] / 2 + spreadX(st, key), cy = b[1] + b[3] / 2;
+    const sx = spreadX(st, key), ox = cx - sx; return gMatrix(st, n).translate((cx + L.x / 100 * V) * k, (cy + L.y / 100 * V) * k).rotate(L.r).scale((L.flip ? -1 : 1) * L.s / 100, L.s / 100).translate(-ox * k, -cy * k); }
   function drawBg(c, st, n, transparent) { const bg = st.bg; if (transparent || bg.mode === 'none') return;
     if (bg.mode === 'solid') { c.fillStyle = bg.solid; c.fillRect(0, 0, n, n); }
     else if (bg.mode === 'radial') { const gr = c.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n * .72); sorted(bg.stops).forEach(([c, p]) => gr.addColorStop(p / 100, c)); c.fillStyle = gr; c.fillRect(0, 0, n, n); }
@@ -64,13 +67,14 @@ const AppIcon = (() => {
     drawBg(c, st, n, o.transparent);
     if (st.bg.mode === 'image' && st.bg.img) { try { const im = await loadImg(st.bg.img), r = st.bg.imgFit === 'contain' ? Math.min(n / im.width, n / im.height) : Math.max(n / im.width, n / im.height); c.drawImage(im, (n - im.width * r) / 2, (n - im.height * r) / 2, im.width * r, im.height * r); } catch (e) {} }
     if (!o.transparent && n >= 64) dither(c, n, st.bg.grain);
-    if (st.g.on) { c.globalAlpha = st.g.op / 100;
-      for (const key of st.order) { const L = st.L[key]; if (!L.on || !live(st, key)) continue;
-        c.save(); c.globalAlpha = st.g.op / 100 * L.op / 100; if (st.art.shadow > 0) { c.shadowColor = hexA(st.art.shadowColor, .55); c.shadowBlur = st.art.shadow / 100 * n * .06; c.shadowOffsetY = st.art.shadow / 100 * n * .02; }
-        const m = lMatrix(st, key, n); c.setTransform(m);
-        if (key === 'custom') { try { const im = await loadImg(st.img), b = boxOf(st, 'custom'), cc = setOf(st).c, k = n / V, r = Math.min(b[2] / im.width, b[3] / im.height) * k, w = im.width * r, h = im.height * r; c.drawImage(im, (cc.x * k) - w / 2, (cc.y * k) - h / 2, w, h); } catch (e) {} }
-        else { const px = Math.min(4096, Math.max(64, Math.ceil(n * Math.max(1, st.g.s / 100 * L.s / 100) / 256) * 256)); const im = await loadImg(svgURL(layerSVG(key, st, px))); c.drawImage(im, 0, 0, n, n); }
-        c.restore(); } }
+    if (st.g.on) { const ac = document.createElement('canvas'); ac.width = ac.height = n; const a = ac.getContext('2d'), gp = st.gap / 100 * n;
+      for (const key of st.order) { const L = st.L[key]; if (!L.on || !live(st, key)) continue; const m = lMatrix(st, key, n); let im, rect;
+        if (key === 'custom') { try { im = await loadImg(st.img); const b = boxOf(st, 'custom'), cc = setOf(st).c, k = n / V, r = Math.min(b[2] / im.width, b[3] / im.height) * k, w = im.width * r, h = im.height * r; rect = [(cc.x * k) - w / 2, (cc.y * k) - h / 2, w, h]; } catch (e) { continue; } }
+        else { const px = Math.min(4096, Math.max(64, Math.ceil(n * Math.max(1, st.g.s / 100 * L.s / 100) / 256) * 256)); im = await loadImg(svgURL(layerSVG(key, st, px))); rect = [0, 0, n, n]; }
+        // Overlap gap: erase a slightly larger outline of this piece from the pieces behind it.
+        if (gp > 0.3) { a.save(); a.globalCompositeOperation = 'destination-out'; for (let t = 0; t < 16; t++) { const ang = t / 16 * Math.PI * 2; a.setTransform(new DOMMatrix().translate(Math.cos(ang) * gp, Math.sin(ang) * gp).multiply(m)); a.drawImage(im, ...rect); } a.restore(); }
+        a.save(); a.globalAlpha = L.op / 100; a.setTransform(m); a.drawImage(im, ...rect); a.restore(); }
+      c.save(); c.globalAlpha = st.g.op / 100; if (st.art.shadow > 0) { c.shadowColor = hexA(st.art.shadowColor, .55); c.shadowBlur = st.art.shadow / 100 * n * .06; c.shadowOffsetY = st.art.shadow / 100 * n * .02; } c.drawImage(ac, 0, 0); c.restore(); }
     c.restore(); return cv; }
   function roundRect(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
   // Bounding box (in canvas pixels) of one layer or of the whole artwork.
@@ -106,9 +110,15 @@ const AppIcon = (() => {
     let body = bg.mode === 'none' ? '' : bg.mode === 'solid' ? `<rect width="${n}" height="${n}" fill="${bg.solid}"/>` : bg.mode === 'image' && bg.img ? `<image href="${bg.img}" width="${n}" height="${n}" preserveAspectRatio="xMidYMid ${bg.imgFit === 'contain' ? 'meet' : 'slice'}"/>` : `<rect width="${n}" height="${n}" fill="url(#${bg.mode === 'radial' ? 'rbg' : 'bg'})"/>`;
     if (bg.mode !== 'none' && bg.glow > 0 && bg.glowAt !== 'off') body += `<rect width="${n}" height="${n}" fill="url(#glow)"/>`; if (bg.mode !== 'none' && bg.shine > 0) body += `<rect width="${n}" height="${n}" fill="url(#shine)"/>`;
     if (st.art.shadow > 0) defs += `<filter id="sh" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${st.art.shadow / 100 * n * .02}" stdDeviation="${st.art.shadow / 100 * n * .03}" flood-color="${st.art.shadowColor}" flood-opacity=".55"/></filter>`;
-    if (st.g.on) for (const key of st.order) { const L = st.L[key]; if (!L.on || !live(st, key)) continue; const m = lMatrix(st, key, n); const tf = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`, op = st.g.op / 100 * L.op / 100, f = st.art.shadow > 0 ? ' filter="url(#sh)"' : '';
-      if (key === 'custom') { const b = boxOf(st, 'custom'); body += `<g transform="${tf}" opacity="${op}"${f}><image href="${st.img}" x="${b[0] * k}" y="${b[1] * k}" width="${b[2] * k}" height="${b[3] * k}"/></g>`; }
-      else body += `<g transform="${tf}" opacity="${op}"${f}><g transform="scale(${k})">${layerSVG(key, st, n).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g></g>`; }
+    if (st.g.on) { const ly = [];
+      for (const key of st.order) { const L = st.L[key]; if (!L.on || !live(st, key)) continue; const m = lMatrix(st, key, n); const tf = `matrix(${m.a} ${m.b} ${m.c} ${m.d} ${m.e} ${m.f})`, sc = Math.sqrt(Math.abs(m.a * m.d - m.b * m.c)) || 1;
+        const inner = key === 'custom' ? (() => { const b = boxOf(st, 'custom'); return `<image href="${st.img}" x="${b[0] * k}" y="${b[1] * k}" width="${b[2] * k}" height="${b[3] * k}"/>`; })() : `<g transform="scale(${k})">${layerSVG(key, st, n).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
+        ly.push({ tf, sc, inner, op: L.op / 100 }); }
+      const gp = st.gap / 100 * n, f = st.art.shadow > 0 ? ' filter="url(#sh)"' : ''; let art = '';
+      ly.forEach((l, i) => { const front = ly.slice(i + 1); let open = '', close = '';
+        if (gp > 0.3 && front.length) { defs += `<mask id="mk${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="${n}" height="${n}"><rect width="${n}" height="${n}" fill="#fff"/>${front.map((q, j) => `<filter id="dl${i}_${j}" x="-20%" y="-20%" width="140%" height="140%"><feMorphology operator="dilate" radius="${(gp / q.sc).toFixed(2)}"/><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/></filter><g transform="${q.tf}" filter="url(#dl${i}_${j})">${q.inner}</g>`).join('')}</mask>`; open = `<g mask="url(#mk${i})">`; close = '</g>'; }
+        art += `${open}<g transform="${l.tf}" opacity="${l.op}">${l.inner}</g>${close}`; });
+      body += `<g opacity="${st.g.op / 100}"${f}>${art}</g>`; }
     const r = st.corner / 100 * n / 2, clip = r > 0 ? `<clipPath id="cl"><rect width="${n}" height="${n}" rx="${r}"/></clipPath>` : '';
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" width="${n}" height="${n}"><defs>${defs}${clip}</defs><g${r > 0 ? ' clip-path="url(#cl)"' : ''}>${body}</g></svg>`; }
   // Small "stored" ZIP writer, so the whole icon pack downloads as one file.
@@ -169,7 +179,12 @@ const AppIcon = (() => {
           <p class="small muted">A layout sets up the pieces as a starting point. You can then show or hide any piece and move or resize it.</p>
           <div class="aiswitch"><span>Controller</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.ctl === k ? 'on' : ''}" data-ctl="${k}">${l}</button>`).join('')}</div></div>
           <div class="aiswitch"><span>Ace card</span><div class="segs">${[['old', 'Original'], ['new', 'New']].map(([k, l]) => `<button class="seg ${st.cardStyle === k ? 'on' : ''}" data-cst="${k}">${l}</button>`).join('')}</div></div>
-          <div class="aiswitch"><span>Show</span><div class="segs">${SLOTS.filter(k => k !== 'custom' || st.img).map(k => `<label class="chk"><input type="checkbox" data-show="${k}" ${st.L[k].on ? 'checked' : ''}> ${NAMES[k]}</label>`).join('')}</div></div></fieldset>
+          <div class="aiswitch"><span>Show</span><div class="segs">${SLOTS.filter(k => k !== 'custom' || st.img).map(k => `<label class="chk"><input type="checkbox" data-show="${k}" ${st.L[k].on ? 'checked' : ''}> ${NAMES[k]}</label>`).join('')}</div></div>
+          <label class="aisl"><span>Spacing between pieces <output>${st.spacing}%</output></span><input type="range" data-top="spacing" min="-25" max="25" step=".5" value="${st.spacing}"></label>
+          <p class="small muted">Slide right to spread the pieces apart, left to pull them together so they overlap. 0% keeps them where you put them.</p>
+          <label class="aisl"><span>Overlap gap <output>${st.gap}%</output></span><input type="range" data-top="gap" min="0" max="6" step=".1" value="${st.gap}"></label>
+          <p class="small muted">Where one piece sits in front of another, a thin cut-out line separates them. 0% lets overlapping pieces merge. Use Bring to front / Send to back to choose which piece is on top.</p>
+          <div class="row-btns"><button class="btn sm" data-sp="0">Spacing 0</button><button class="btn sm" data-sp="-3">Light overlap</button><button class="btn sm" data-sp="-7">Heavy overlap</button><button class="btn sm" data-sp="5">Spread out</button></div></fieldset>
         <fieldset><legend>Select what to edit</legend><div class="segs">${[['g', 'All together']].concat(SLOTS.map(k => [k, NAMES[k] + (k !== 'custom' && !st.L[k].on ? ' (hidden)' : '')])).map(([k, l]) => `<button class="seg" data-tg="${k}">${l}</button>`).join('')}</div><p class="small muted">Pick one piece to move it (drag, arrows or the Left/right and Up/down sliders) and resize it (Size slider, mouse wheel or pinch). Pick “All together” to move and resize every piece at once.</p>
           <label class="chk"><input type="checkbox" data-tf="on"> Show it</label> <label class="chk"><input type="checkbox" data-tf="flip"> Mirror</label>
           ${sl('x', 'Left / right', -60, 60, .1)}${sl('y', 'Up / down', -60, 60, .1)}${sl('s', 'Size', 5, 400, 1)}${sl('r', 'Rotation', -180, 180, 1)}${sl('op', 'Opacity', 0, 100, 1)}
@@ -228,6 +243,7 @@ const AppIcon = (() => {
       else if (t.id === 'aiimg' || t.id === 'aibgimg') { try { const u = await readImg(t.files[0], 640); commit(); if (t.id === 'aiimg') { st().img = u; st().L.custom.on = true; Ed.tgt = 'custom'; } else { st().bg.img = u; st().bg.mode = 'image'; } refresh(); toast('Picture added.'); } catch (er) { toast(er.message); } }
       else if (t.id === 'aijson') { try { const j = JSON.parse(await t.files[0].text()); commit(); Ed.st = fix(j); refresh(); toast('Settings loaded.'); } catch (er) { toast('That file is not an icon settings file.'); } } });
     pane.addEventListener('click', async e => { const b = e.target.closest('button'); if (!b) return; const s = st();
+      if (b.dataset.sp != null) { commit(); s.spacing = +b.dataset.sp; return refresh(); }
       if (b.dataset.set) { commit(); const L = SETS[b.dataset.set]; s.set = b.dataset.set; s.ctl = L.ctl; s.cardStyle = L.card; s.g = { ...DEF().g, s: L.s }; for (const k of ['joystick', 'controller', 'king', 'card']) s.L[k] = { ...L0(), on: L.show[k] }; Ed.tgt = 'g'; toast(L.name + ' set up.'); return refresh(); }
       if (b.dataset.ctl || b.dataset.cst) { const slot = b.dataset.ctl ? 'controller' : 'card', key = b.dataset.ctl ? 'ctl' : 'cardStyle', v = b.dataset.ctl || b.dataset.cst; if (s[key] === v) return; commit();
         // Swap the drawing but keep the piece where it is and the same width.
